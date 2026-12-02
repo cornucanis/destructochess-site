@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta id="theme-color" name="theme-color" content="#17211b">
     <title>Destructochess</title>
-    <script type="module" crossorigin src="./assets/index-DTi_oWop.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DmrYiCgw.css">
+    <script type="module" crossorigin src="./assets/index-CKXR6LMM.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-PVFGw-vm.css">
   </head>
   <body>
     <main id="app" class="app-shell">
@@ -47,11 +47,17 @@
 
       <section id="main-menu" class="main-menu" aria-label="Main menu" hidden>
         <div class="main-menu__choices">
-          <button id="menu-local-game" class="menu-choice menu-choice--primary" type="button">
-            <span class="menu-choice__title">Local hotseat game</span>
+          <button id="menu-host-online" class="menu-choice menu-choice--primary" type="button">
+            <span class="menu-choice__title">Host online game</span>
+          </button>
+          <button id="menu-join-online" class="menu-choice menu-choice--primary" type="button">
+            <span class="menu-choice__title">Join online game</span>
           </button>
           <button id="menu-play-bot" class="menu-choice menu-choice--primary" type="button">
             <span class="menu-choice__title">Play vs bot</span>
+          </button>
+          <button id="menu-local-game" class="menu-choice menu-choice--primary" type="button">
+            <span class="menu-choice__title">Local hotseat game</span>
           </button>
         </div>
         <p id="main-menu-error" class="load-error" role="alert" hidden></p>
@@ -60,6 +66,24 @@
       <section id="game-screen" class="game-screen" hidden>
       <div class="game-topbar">
         <button id="return-to-menu" class="game-action" type="button">Main menu</button>
+        <section id="online-room-banner" class="online-room-banner" aria-label="Online room" hidden>
+          <div class="online-room-banner__identity">
+            <p id="online-room-label" class="online-room-banner__title" data-peer-status="not-connected" role="status" aria-live="polite">Opponent not connected</p>
+          </div>
+          <div class="online-room-banner__code">
+            <span>Room</span>
+            <code id="online-room-code-value"></code>
+          </div>
+          <p id="online-connection-state" class="online-room-banner__connection" role="status" aria-live="polite">Connecting...</p>
+          <div id="online-invite-actions" class="online-room-banner__actions" hidden>
+            <button id="copy-online-link" class="game-action" type="button">Copy link</button>
+            <button id="copy-online-code" class="game-action" type="button">Copy code</button>
+          </div>
+          <div class="online-room-banner__actions">
+            <span id="online-copy-status" class="online-room-banner__copy-status" aria-live="polite"></span>
+            <button id="retry-online-connection" class="game-action" type="button" hidden>Retry</button>
+          </div>
+        </section>
       </div>
       <div class="game-layout">
         <aside class="game-rail game-rail--position" aria-label="Position information">
@@ -74,6 +98,18 @@
             <p id="game-status" class="game-status" role="status" aria-live="polite" aria-atomic="true">Loading position...</p>
             <p id="move-counter" class="move-counter">Moves without capture: 0 / 60</p>
           </div>
+          <section id="online-prompt-region" class="online-prompt-region" aria-label="Online game prompts" aria-live="polite" hidden>
+            <p id="online-prompt-message" class="online-prompt__message"></p>
+            <div class="online-prompt__actions">
+              <button id="online-accept-draw" class="game-action game-action--primary" type="button" hidden>Accept draw</button>
+              <button id="online-decline-draw" class="game-action" type="button" hidden>Decline</button>
+              <button id="online-accept-undo" class="game-action game-action--primary" type="button" hidden>Accept undo</button>
+              <button id="online-decline-undo" class="game-action" type="button" hidden>Decline</button>
+              <button id="online-claim-win" class="game-action game-action--danger" type="button" hidden>Claim win</button>
+              <button id="online-keep-waiting" class="game-action" type="button" hidden>Keep waiting</button>
+            </div>
+          </section>
+          <button id="online-claim-win-compact" class="online-prompt__compact game-action" type="button" hidden>Opponent absent · Claim win</button>
           <p id="players-line" class="players-line" hidden></p>
           <section id="bot-debug" class="bot-debug" aria-label="Bot search details" hidden>
             <p class="bot-debug__title">Bot search</p>
@@ -131,8 +167,10 @@
             </button>
             <button id="offer-draw" class="game-action" type="button" hidden>Offer draw</button>
             <button id="resign-game" class="game-action game-action--danger" type="button">Resign (White)</button>
+            <button id="online-rematch-button" class="game-action game-action--primary" type="button" hidden>Offer rematch</button>
             <button id="new-game" class="game-action game-action--primary" type="button">New game</button>
           </div>
+          <p id="online-rematch-status" class="online-rematch-status" role="status" aria-live="polite" hidden></p>
         </aside>
       </div>
 
@@ -307,6 +345,111 @@
             <button id="start-bot-game" class="dialog-primary" type="button">Start game</button>
           </div>
         </form>
+      </dialog>
+
+      <dialog id="online-host-dialog" class="control-dialog setup-dialog" aria-labelledby="online-host-title">
+        <form method="dialog" class="control-dialog__content setup-dialog__content" novalidate>
+          <div class="setup-dialog__fields">
+            <h2 id="online-host-title">Host online game</h2>
+            <p id="online-host-error" class="load-error" role="alert" hidden></p>
+            <fieldset class="mode-options setup-options setup-options--mode">
+              <legend>Game mode</legend>
+              <label class="setup-choice">
+                <input type="radio" name="online-host-mode" value="base" checked>
+                <span class="setup-choice__label">Base</span>
+              </label>
+              <label class="setup-choice">
+                <input type="radio" name="online-host-mode" value="kingball">
+                <span class="setup-choice__label">Kingball</span>
+              </label>
+            </fieldset>
+            <fieldset class="mode-options setup-options setup-options--color">
+              <legend>Your color</legend>
+              <label class="setup-choice setup-choice--color">
+                <input type="radio" name="online-host-color" value="w" checked>
+                <span class="setup-choice__pawn board__piece--white" aria-hidden="true">
+                  <span class="board__piece-outline board__piece-outline--white">♟︎</span>
+                  <span class="board__piece-backdrop board__piece-backdrop--white">♟︎</span>
+                  <span class="board__piece-face">♟︎</span>
+                </span>
+                <span class="setup-choice__label">White</span>
+              </label>
+              <label class="setup-choice setup-choice--color">
+                <input type="radio" name="online-host-color" value="random">
+                <span class="setup-choice__icon setup-choice__icon--die" aria-hidden="true">⚄︎</span>
+                <span class="setup-choice__label">Random</span>
+              </label>
+              <label class="setup-choice setup-choice--color">
+                <input type="radio" name="online-host-color" value="b">
+                <span class="setup-choice__pawn board__piece--black" aria-hidden="true">
+                  <span class="board__piece-outline">♟︎</span>
+                  <span class="board__piece-backdrop">♟︎</span>
+                  <span class="board__piece-face">♟︎</span>
+                </span>
+                <span class="setup-choice__label">Black</span>
+              </label>
+            </fieldset>
+            <fieldset class="mode-options setup-options setup-options--time" data-time-control-group="online-host">
+              <legend>Time control</legend>
+              <label class="setup-choice setup-choice--time setup-choice--time-wide">
+                <input type="radio" name="online-host-time-control" value="unlimited" checked>
+                <span class="setup-choice__label">Unlimited</span>
+                <span class="setup-choice__meta">No clock</span>
+              </label>
+              <label class="setup-choice setup-choice--time"><input type="radio" name="online-host-time-control" value="bullet"><span class="setup-choice__label">Bullet</span><span class="setup-choice__meta">2+1</span></label>
+              <label class="setup-choice setup-choice--time"><input type="radio" name="online-host-time-control" value="blitz"><span class="setup-choice__label">Blitz</span><span class="setup-choice__meta">3+2</span></label>
+              <label class="setup-choice setup-choice--time"><input type="radio" name="online-host-time-control" value="rapid"><span class="setup-choice__label">Rapid</span><span class="setup-choice__meta">15+10</span></label>
+              <label class="setup-choice setup-choice--time"><input type="radio" name="online-host-time-control" value="custom"><span class="setup-choice__label">Custom</span><span class="setup-choice__meta">Set time</span></label>
+            </fieldset>
+            <div id="online-host-custom-time" class="custom-time-fields" hidden>
+              <label class="custom-time-field" for="online-host-custom-minutes"><span>Minutes (1–180)</span><input id="online-host-custom-minutes" type="number" min="1" max="180" step="1" inputmode="numeric" value="5"></label>
+              <label class="custom-time-field" for="online-host-custom-increment"><span>Increment sec (0–60)</span><input id="online-host-custom-increment" type="number" min="0" max="60" step="1" inputmode="numeric" value="0"></label>
+            </div>
+            <p id="online-host-time-error" class="load-error setup-time-error" role="alert" hidden></p>
+          </div>
+          <div class="setup-dialog__actions">
+            <button id="create-online-room" class="dialog-primary" type="button">Host game</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="online-join-dialog" class="control-dialog setup-dialog" aria-labelledby="online-join-title">
+        <form method="dialog" class="control-dialog__content setup-dialog__content" novalidate>
+          <div class="setup-dialog__fields">
+            <h2 id="online-join-title">Join online game</h2>
+            <p id="online-join-error" class="load-error" role="alert" hidden></p>
+            <label class="custom-time-field" for="online-room-code">
+              <span>Lobby code</span>
+              <input id="online-room-code" type="text" autocomplete="off" spellcheck="false" placeholder="Enter lobby code">
+            </label>
+          </div>
+          <div class="setup-dialog__actions">
+            <button id="join-online-room" class="dialog-primary" type="button">Join game</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="online-join-error-dialog" class="control-dialog" aria-labelledby="online-join-error-title">
+        <div class="control-dialog__content">
+          <p class="promotion-dialog__eyebrow">Online room</p>
+          <h2 id="online-join-error-title">Could not join room</h2>
+          <p id="online-join-error-message" class="dialog-copy"></p>
+          <div class="dialog-actions">
+            <button id="online-join-error-return" class="dialog-primary" type="button">Return to main menu</button>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog id="leave-room-dialog" class="control-dialog" aria-labelledby="leave-room-title">
+        <div class="control-dialog__content">
+          <p class="promotion-dialog__eyebrow">Online room</p>
+          <h2 id="leave-room-title">Leave this room?</h2>
+          <p class="dialog-copy">This tab will leave the room and release its saved seat token.</p>
+          <div class="dialog-actions">
+            <button id="confirm-leave-room" class="dialog-primary dialog-primary--danger" type="button">Leave room</button>
+            <button id="cancel-leave-room" class="dialog-cancel" type="button" autofocus>Stay</button>
+          </div>
+        </div>
       </dialog>
 
       <dialog id="offer-draw-dialog" class="control-dialog" aria-labelledby="offer-draw-title">
